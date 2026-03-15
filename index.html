@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ERP | Premium Portal</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth.js"></script>
+    
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #06b6d4;
+            --tertiary: #d946ef;
+            --bg-base: #020617;
+            --glass-bg: rgba(15, 23, 42, 0.5);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-highlight: rgba(255, 255, 255, 0.15);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* --- BACKGROUND --- */
+        .ambient-bg { position: absolute; inset: 0; z-index: 0; background: var(--bg-base); }
+        .orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.6; animation: floatOrb 20s infinite alternate ease-in-out; }
+        .orb-1 { width: 600px; height: 600px; background: var(--primary); top: -10%; left: -10%; }
+        .orb-2 { width: 500px; height: 500px; background: var(--secondary); bottom: -20%; right: -10%; animation-delay: -5s; }
+        .orb-3 { width: 400px; height: 400px; background: var(--tertiary); top: 40%; left: 40%; animation-delay: -10s; }
+
+        @keyframes floatOrb {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(-30px, -30px) scale(0.9); }
+        }
+
+        /* --- CSS 3D FLYING BOOK --- */
+        .book-container {
+            perspective: 1200px;
+            width: 200px;
+            height: 150px;
+            margin: 0 auto 60px;
+            animation: floatBook 4s infinite ease-in-out;
+            display: flex;
+            justify-content: center;
+        }
+
+        .magic-book {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transform: rotateX(25deg) rotateY(-20deg);
+        }
+
+        .magic-book::before {
+            content: '';
+            position: absolute;
+            width: 10px; height: 100%;
+            background: var(--primary);
+            left: 50%; transform: translateX(-50%) translateZ(-2px);
+            box-shadow: 0 0 20px var(--primary);
+        }
+
+        .page {
+            position: absolute;
+            width: 50%; height: 100%;
+            background: linear-gradient(90deg, #1e293b, #0f172a);
+            border: 1px solid var(--glass-border);
+            top: 0;
+            transform-origin: right center;
+        }
+
+        .page.left {
+            left: 0;
+            border-radius: 5px 0 0 5px;
+            transform: rotateY(-25deg);
+            background: linear-gradient(to left, rgba(99, 102, 241, 0.2), transparent);
+        }
+
+        .page.right {
+            right: 0;
+            border-radius: 0 5px 5px 0;
+            transform-origin: left center;
+            transform: rotateY(25deg);
+            background: linear-gradient(to right, rgba(99, 102, 241, 0.2), transparent);
+        }
+
+        .page::after {
+            content: '';
+            position: absolute;
+            top: 20%; left: 15%;
+            width: 70%; height: 60%;
+            background: repeating-linear-gradient(transparent 0, transparent 8px, var(--glass-border) 8px, var(--glass-border) 10px);
+        }
+
+        @keyframes floatBook {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(2deg); }
+        }
+
+        /* --- CONTAINER --- */
+        .nexus-container {
+            position: relative; z-index: 10; display: flex;
+            width: 1200px; max-width: 95vw; height: 650px;
+            border-radius: 32px; background: var(--glass-bg);
+            backdrop-filter: blur(40px); border: 1px solid var(--glass-border);
+            box-shadow: 0 40px 80px -20px rgba(0,0,0,0.8); overflow: hidden;
+        }
+
+        .visual-panel { 
+            flex: 1.2; 
+            padding: 50px; 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: center;
+            align-items: center;
+            border-right: 1px solid var(--glass-border); 
+            text-align: center;
+        }
+        
+        .form-panel { flex: 1; padding: 60px; display: flex; flex-direction: column; justify-content: center; background: rgba(2, 6, 23, 0.3); }
+
+        .brand-logo { position: absolute; top: 40px; left: 40px; font-family: 'Space Grotesk', sans-serif; font-size: 2.2rem; font-weight: 700; display: flex; align-items: center; gap: 12px; background: linear-gradient(to right, #fff, #94a3b8); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+        .brand-logo svg { width: 32px; stroke: var(--secondary); filter: drop-shadow(0 0 8px var(--secondary)); }
+
+        /* --- FORMS --- */
+        .form-header { margin-bottom: 40px; }
+        .form-group { position: relative; margin-bottom: 24px; }
+        
+        .input-field { 
+            width: 100%; 
+            padding: 18px 50px 18px 50px; 
+            background: rgba(255, 255, 255, 0.02); 
+            border: 1px solid var(--glass-border); 
+            border-radius: 16px; 
+            color: white; 
+            outline: none; 
+            transition: 0.3s; 
+        }
+        .input-field:focus { border-color: var(--primary); background: rgba(15, 23, 42, 0.8); }
+        
+        .input-icon { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+        
+        .password-toggle { 
+            position: absolute; 
+            right: 18px; 
+            top: 50%; 
+            transform: translateY(-50%); 
+            color: var(--text-muted); 
+            cursor: pointer; 
+            transition: 0.2s; 
+            z-index: 5; 
+        }
+        .password-toggle:hover { color: var(--secondary); }
+
+        .float-label { position: absolute; left: 50px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; transition: 0.25s; }
+        .input-field:focus ~ .float-label, .input-field:not(:placeholder-shown) ~ .float-label { top: 0; left: 18px; font-size: 0.75rem; color: var(--secondary); background: var(--bg-base); padding: 0 8px; }
+
+        .btn-signin { width: 100%; padding: 18px; border-radius: 16px; border: none; background: linear-gradient(135deg, #6366f1, #06b6d4); color: white; font-family: 'Space Grotesk', sans-serif; font-weight: 700; cursor: pointer; box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.4); transition: 0.3s; margin-bottom: 20px; }
+        .btn-signin:hover { transform: translateY(-2px); box-shadow: 0 15px 35px -5px rgba(6, 182, 212, 0.5); }
+
+        .btn-about { width: 100%; padding: 12px; background: transparent; border: 1px solid var(--glass-border); border-radius: 12px; color: var(--text-muted); cursor: pointer; transition: 0.3s; font-size: 0.9rem; }
+        .btn-about:hover { background: rgba(255,255,255,0.05); color: white; }
+
+        /* --- MODAL --- */
+        .modal { display: none; position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.8); backdrop-filter: blur(10px); align-items: center; justify-content: center; }
+        .modal-content { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 40px; border-radius: 24px; width: 450px; max-width: 90vw; text-align: center; }
+        
+        .dev-image { width: 100px; height: 100px; border-radius: 50%; border: 2px solid var(--secondary); margin: 0 auto 20px; display: block; object-fit: cover; }
+
+        .dev-list { text-align: left; background: rgba(255,255,255,0.03); padding: 20px; border-radius: 16px; border: 1px solid var(--glass-border); margin: 20px 0; }
+        .dev-list ul { list-style: none; }
+        .dev-list li { display: flex; align-items: center; gap: 12px; color: var(--text-main); line-height: 2.2; font-weight: 500; }
+        .dev-list span { color: var(--primary); font-size: 1.1rem; }
+
+        /* --- RESPONSIVE DESIGN FOR LOGIN --- */
+        @media (max-width: 768px) {
+            body { 
+                padding: 1rem; 
+                overflow-y: auto; 
+                align-items: flex-start;
+            }
+            .nexus-container { 
+                flex-direction: column; 
+                height: auto; 
+                min-height: auto;
+            }
+            .visual-panel { 
+                padding: 40px 20px; 
+                border-right: none; 
+                border-bottom: 1px solid var(--glass-border); 
+            }
+            .form-panel { 
+                padding: 40px 20px; 
+            }
+            .brand-logo { 
+                position: relative; 
+                top: 0; left: 0; 
+                justify-content: center; 
+                margin-bottom: 30px; 
+            }
+            .book-container { 
+                margin-bottom: 30px; 
+            }
+            .visual-text h1 { 
+                font-size: 2rem !important; 
+            }
+            .modal-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ambient-bg">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <div class="nexus-container">
+        <div class="visual-panel">
+            <div class="brand-logo">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline></svg>
+                ERP
+            </div>
+            
+            <div class="visual-text">
+                <div class="book-container">
+                    <div class="magic-book">
+                        <div class="page left"></div>
+                        <div class="page right"></div>
+                    </div>
+                </div>
+                
+                <h1 style="font-family: 'Space Grotesk'; font-size: 2.6rem; line-height: 1.1; color: #fff; margin-bottom: 20px;">
+                    Connecting Minds. <br>
+                    <span style="color: var(--secondary); opacity: 0.9;">Empowering Growth.</span>
+                </h1>
+
+                <p style="color: var(--text-muted); line-height: 1.8; font-size: 1rem; max-width: 480px; text-align: center; margin: 0 auto 25px auto;">
+                    This portal acts as a digital bridge between students and faculty, stripping away the friction of administrative paperwork.
+                </p>
+
+                <div style="display: flex; gap: 20px; align-items: center; justify-content: center; opacity: 0.8;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 8px; height: 8px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 10px var(--primary);"></div>
+                        <span style="font-size: 0.75rem; color: var(--text-main); font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">Faculty</span>
+                    </div>
+                    <div style="width: 20px; height: 1px; background: var(--glass-border);"></div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 8px; height: 8px; border-radius: 50%; background: var(--secondary); box-shadow: 0 0 10px var(--secondary);"></div>
+                        <span style="font-size: 0.75rem; color: var(--text-main); font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">Students</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-panel">
+            <div class="form-header">
+                <h2>Welcome Back</h2>
+                <p>Enter details to continue</p>
+            </div>
+
+            <form id="loginForm" onsubmit="event.preventDefault(); handleLogin();">
+                <div class="form-group">
+                    <input type="email" id="email" class="input-field" placeholder=" " required>
+                    <label class="float-label">University Email</label>
+                    <svg class="input-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path></svg>
+                </div>
+
+                <div class="form-group">
+                    <input type="password" id="pass" class="input-field" placeholder=" " required>
+                    <label class="float-label">Password</label>
+                    <svg class="input-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                    
+                    <div class="password-toggle" onclick="togglePassword()">
+                        <svg id="eyeIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-signin">Sign In</button>
+                <button type="button" class="btn-about" onclick="toggleModal(true)">About Developer</button>
+                
+                <p style="color: #ffffff; font-size: 0.85rem; margin-top: 15px; font-weight: 500; text-align: center;">
+                    <span style="color: var(--secondary);">note:</span> Forgot password? contact the developers or faculty.
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal" id="aboutModal">
+        <div class="modal-content">
+            <img src="erp.jpeg" alt="MIT Logo" class="dev-image">
+            <h2 style="font-family: 'Space Grotesk';">Project Developers</h2>
+            <p style="color: var(--secondary); margin-bottom: 5px; font-weight: 600;">ERP Portal</p>
+            
+            <div class="dev-list">
+                <ul>
+                    <li><span>-></span> Vishesh G Devanur</li>
+                    <li><span>-></span> Varshith V</li>
+                    <li><span>-></span> Yashavanth B N</li>
+                    <li><span>-></span> Vinod Patel</li>
+                </ul>
+            </div>
+
+            <p style="color: #ffffff; font-size: 0.85rem; margin-bottom: 15px; font-weight: 500;">
+                <span style="color: var(--secondary);">note:</span> This portal is developed for academic purposes.
+            </p>
+
+            <p style="color: var(--text-muted); font-size: 0.85rem; line-height: 1.5;">
+                contact: fuisiontv@gmail.com
+            </p>
+            
+            <button class="btn-about" style="margin-top: 25px; border-color: var(--primary); width: 100%; color: white;" onclick="toggleModal(false)">Close</button>
+        </div>
+    </div>
+
+    <script>
+    function toggleModal(show) {
+        document.getElementById('aboutModal').style.display = show ? 'flex' : 'none';
+    }
+
+    function togglePassword() {
+        const passField = document.getElementById('pass');
+        const eyeIcon = document.getElementById('eyeIcon');
+        
+        if (passField.type === "password") {
+            passField.type = "text";
+            eyeIcon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>';
+        } else {
+            passField.type = "password";
+            eyeIcon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
+        }
+    }
+
+    async function handleLogin() {
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('pass').value;
+        const btn = document.querySelector('.btn-signin');
+
+        btn.disabled = true;
+        btn.innerText = "Authenticating...";
+
+        try {
+            await window.processLogin(email, password);
+        } catch (err) {
+            alert("Login Error: " + err.message);
+            btn.disabled = false;
+            btn.innerText = "Sign In";
+        }
+    }
+    </script>
+</body>
+</html>

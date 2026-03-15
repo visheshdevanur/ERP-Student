@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ERP</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth.js"></script>
+    
+    <style>
+        /* --- ULTRA PREMIUM DESIGN SYSTEM --- */
+        :root {
+            --primary: #6366f1;     /* Indigo */
+            --secondary: #06b6d4;   /* Cyan */
+            --tertiary: #d946ef;    /* Fuchsia */
+            --bg-base: #020617;     /* Deep Slate */
+            --glass-bg: rgba(15, 23, 42, 0.6);
+            --glass-panel: rgba(30, 41, 59, 0.5);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-highlight: rgba(255, 255, 255, 0.15);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --radius-xl: 24px;
+            --radius-md: 12px;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .ambient-bg {
+            position: fixed; inset: 0; z-index: -1;
+            background: var(--bg-base);
+            overflow: hidden;
+        }
+        
+        .orb {
+            position: absolute; border-radius: 50%;
+            filter: blur(100px); opacity: 0.4;
+            animation: floatOrb 25s infinite alternate ease-in-out;
+        }
+        .orb-1 { width: 800px; height: 800px; background: var(--primary); top: -20%; left: -10%; }
+        .orb-2 { width: 600px; height: 600px; background: var(--secondary); bottom: -20%; right: -10%; animation-delay: -5s; }
+        .ambient-grid {
+            position: absolute; inset: 0;
+            background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 50px 50px; mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
+        }
+
+        @keyframes floatOrb {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(50px, 50px) scale(1.1); }
+        }
+
+        .wrapper { display: flex; height: 100vh; width: 100%; position: relative; z-index: 10; }
+
+        .sidebar {
+            width: 280px; flex-shrink: 0;
+            background: var(--glass-bg);
+            backdrop-filter: blur(40px);
+            border-right: 1px solid var(--glass-border);
+            padding: 32px 24px;
+            display: flex; flex-direction: column; gap: 8px;
+            box-shadow: 10px 0 30px rgba(0,0,0,0.5);
+        }
+
+        .brand {
+            font-family: 'Space Grotesk', sans-serif; font-size: 1.8rem; font-weight: 700;
+            letter-spacing: 2px; margin-bottom: 30px; padding-left: 10px;
+            display: flex; align-items: center; gap: 12px;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text; 
+            background-clip: text; 
+            -webkit-text-fill-color: transparent;
+        }
+
+        .teacher-info {
+            padding: 16px; margin-bottom: 24px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-md);
+            display: flex; flex-direction: column; gap: 4px;
+        }
+        .teacher-label { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+        .teacher-name { font-size: 1rem; font-weight: 600; color: var(--secondary); }
+        
+        .sidebar-select {
+            width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border);
+            color: var(--text-main); padding: 8px 12px; border-radius: 8px;
+            font-size: 0.85rem; margin-bottom: 8px; outline: none; cursor: pointer;
+        }
+
+        .sidebar a {
+            padding: 14px 16px; border-radius: var(--radius-md); cursor: pointer;
+            color: var(--text-muted); text-decoration: none; font-weight: 500; font-size: 0.95rem;
+            display: flex; align-items: center; gap: 14px; transition: all 0.3s ease;
+        }
+        .sidebar a:hover { background: rgba(255,255,255,0.05); color: var(--text-main); }
+        .sidebar a.active-link { 
+            background: linear-gradient(90deg, rgba(99,102,241,0.15), transparent);
+            border-left: 3px solid var(--primary); color: var(--text-main); font-weight: 600;
+        }
+
+        .main-content { flex: 1; padding: 40px; overflow-y: auto; }
+        .section { display: none; opacity: 0; animation: fadeUp 0.5s ease forwards; }
+        .section.active { display: block; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(30px);
+            border-radius: var(--radius-xl);
+            border: 1px solid var(--glass-border);
+            display: grid; grid-template-columns: 320px 1fr;
+            overflow: hidden; height: calc(100vh - 180px);
+        }
+
+        .controls-side { background: rgba(0,0,0,0.2); padding: 32px 28px; display: flex; flex-direction: column; gap: 20px; }
+        .form-group { display: flex; flex-direction: column; gap: 8px; }
+        .form-group label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; }
+        
+        .form-control {
+            width: 100%; padding: 14px 16px; background: rgba(255,255,255,0.03);
+            border: 1px solid var(--glass-border); border-radius: var(--radius-md);
+            color: var(--text-main); outline: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white; border: none; padding: 16px; border-radius: var(--radius-md);
+            font-family: 'Space Grotesk', sans-serif; font-weight: 700; cursor: pointer; transition: 0.3s;
+        }
+
+        .table-side { overflow-y: auto; }
+        .student-table { width: 100%; border-collapse: collapse; }
+        .student-table th {
+            position: sticky; top: 0; background: #0f172a; padding: 20px 24px;
+            text-align: left; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;
+        }
+        .student-table td { padding: 16px 24px; border-bottom: 1px solid rgba(255,255,255,0.03); }
+
+        .bulk-input {
+            width: 100%; max-width: 120px; padding: 8px 12px; border-radius: 8px;
+            background: rgba(255,255,255,0.05); border: 1px solid transparent; color: white;
+        }
+
+        .student-profile { display: flex; align-items: center; gap: 14px; }
+        .avatar {
+            width: 38px; height: 38px; border-radius: 50%;
+            background: rgba(99,102,241,0.2); color: var(--secondary);
+            display: flex; align-items: center; justify-content: center; font-weight: 700;
+        }
+
+        .simple-card {
+            max-width: 600px; padding: 40px; background: var(--glass-bg);
+            border-radius: var(--radius-xl); border: 1px solid var(--glass-border);
+        }
+
+        /* --- COMPLAINT STATUS & BUTTONS --- */
+        .status-badge {
+            font-size: 0.7rem; padding: 4px 8px; border-radius: 12px; font-weight: 700; text-transform: uppercase;
+        }
+        .status-pending { background: rgba(245, 158, 11, 0.2); color: var(--warning); border: 1px solid var(--warning); }
+        .status-resolved { background: rgba(16, 185, 129, 0.2); color: var(--success); border: 1px solid var(--success); }
+        .status-rejected { background: rgba(239, 68, 68, 0.2); color: var(--danger); border: 1px solid var(--danger); }
+
+        .action-btn {
+            padding: 6px 14px; border-radius: 6px; border: none; font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: 0.2s; margin-right: 8px; margin-top: 10px; font-family: 'Space Grotesk', sans-serif;
+        }
+        .btn-resolve { background: rgba(16, 185, 129, 0.1); color: var(--success); border: 1px solid var(--success); }
+        .btn-pending { background: rgba(245, 158, 11, 0.1); color: var(--warning); border: 1px solid var(--warning); }
+        .btn-reject { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid var(--danger); }
+        .action-btn:hover { background: rgba(255, 255, 255, 0.1); }
+
+        /* --- CUSTOM DROPDOWN STYLING --- */
+        select.sidebar-select, 
+        select.form-control, 
+        select.bulk-input {
+            background-color: rgba(15, 23, 42, 0.9) !important;
+            color: var(--text-main) !important;
+            cursor: pointer;
+        }
+        select option {
+            background-color: #0f172a !important; 
+            color: #f8fafc !important; 
+            padding: 12px !important;
+        }
+        select option:checked, 
+        select option:hover {
+            background-color: var(--primary) !important; 
+            color: white !important;
+        }
+        
+        /* --- RESPONSIVE DESIGN FOR TEACHER DASHBOARD --- */
+        @media (max-width: 768px) {
+            body { overflow: auto; height: auto; min-height: 100vh; }
+            .wrapper { flex-direction: column; height: auto; min-height: 100vh; }
+            .sidebar { 
+                width: 100%; height: auto; padding: 20px 15px; 
+                display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+                border-right: none; border-bottom: 1px solid var(--glass-border);
+            }
+            .sidebar .brand { grid-column: 1 / -1; justify-content: center; position: relative; }
+            .teacher-info { grid-column: 1 / -1; }
+            .sidebar a:last-child { grid-column: 1 / -1; margin-top: 10px !important; }
+            
+            .main-content { padding: 20px; height: auto; overflow: visible; }
+            
+            .card { 
+                grid-template-columns: 1fr; 
+                height: auto; 
+                overflow: visible; 
+            }
+            .controls-side { padding: 20px; border-right: none; border-bottom: 1px solid var(--glass-border); }
+            
+            .table-side { overflow-x: auto; }
+            .student-table { width: 100%; min-width: 500px; } /* Ensures table scrolls instead of squishing */
+            
+            .action-buttons { display: flex; flex-wrap: wrap; gap: 5px; }
+            .action-btn { margin-right: 0; margin-top: 5px; flex: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ambient-bg">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="ambient-grid"></div>
+    </div>
+
+    <div class="wrapper">
+        <nav class="sidebar">
+            <div class="brand"> ERP</div>
+
+            <div class="teacher-info">
+                <span class="teacher-label">Faculty Session</span>
+                <span id="displayTeacherName" class="teacher-name">Loading...</span>
+                
+                <div class="class-selector-container">
+                    <span class="class-selector-label">Manage Class</span>
+                    <select id="teacherBranchSelect" class="sidebar-select" onchange="changeClass()">
+                        <option value="CSE">Computer Science (CSE)</option>
+                        <option value="IT">Information Tech (IT)</option>
+                        <option value="ECE">Electronics (ECE)</option>
+                        <option value="EE">Electrical (EE)</option>
+                        <option value="ME">Mechanical (ME)</option>
+                        <option value="CE">Civil (CE)</option>
+                    </select>
+                    <div style="display: flex; gap: 8px;">
+                        <select id="teacherSemSelect" class="sidebar-select" onchange="changeClass()">
+                            <option value="1">Sem 1</option><option value="2">Sem 2</option><option value="3">Sem 3</option>
+                            <option value="4">Sem 4</option><option value="5">Sem 5</option><option value="6">Sem 6</option>
+                            <option value="7">Sem 7</option><option value="8">Sem 8</option>
+                        </select>
+                        <select id="teacherSecSelect" class="sidebar-select" onchange="changeClass()">
+                            <option value="A">Sec A</option><option value="B">Sec B</option><option value="C">Sec C</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <a onclick="showSection('manageMarks')" class="active-link" id="nav-manageMarks">Update Marks</a>
+            <a onclick="showSection('manageAttendance')" id="nav-manageAttendance">Attendance</a>
+            <a onclick="showSection('manageComplaints')" id="nav-manageComplaints">Feedback</a>
+            <a onclick="showSection('changePassword')" id="nav-changePassword">Security</a>
+            
+            <a onclick="_supabase.auth.signOut().then(()=>location.href='index.html')" style="margin-top:auto; color: var(--danger);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                Logout
+            </a>
+        </nav>
+
+        <main class="main-content">
+            <section id="manageMarks" class="section active">
+                <h2 class="header-title">Update Marks</h2>
+                <div class="card">
+                    <div class="controls-side">
+                        <div class="form-group">
+                            <label>Course Subject</label>
+                            <select id="marksSubject" class="form-control" onchange="fetchExistingMarks()"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Assessment</label>
+                            <select id="examType" class="form-control" onchange="fetchExistingMarks()">
+                                <option value="IA 1">IA 1</option><option value="IA 2">IA 2</option>
+                                <option value="IA 3">IA 3</option><option value="SEE">SEE</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Max Marks</label>
+                            <input type="number" id="marksMax" class="form-control" value="100">
+                        </div>
+                        <button class="btn-primary" onclick="saveAllMarks()">Save All</button>
+                    </div>
+                    <div class="table-side" id="marksTableContainer"></div>
+                </div>
+            </section>
+
+            <section id="manageAttendance" class="section">
+                <h2 class="header-title">Attendance Log</h2>
+                <div class="card">
+                    <div class="controls-side">
+                        <div class="form-group">
+                            <label>Course Subject</label>
+                            <select id="attSubject" class="form-control" onchange="fetchExistingAttendance()"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Log Date</label>
+                            <input type="date" id="attDate" class="form-control" onchange="fetchExistingAttendance()">
+                        </div>
+                        <button class="btn-primary" onclick="saveAllAttendance()">Sync Attendance</button>
+                    </div>
+                    <div class="table-side" id="attTableContainer"></div>
+                </div>
+            </section>
+
+            <section id="manageComplaints" class="section">
+                <h2 class="header-title">Student Feedback</h2>
+                <div class="simple-card" id="complaintsContainer"></div>
+            </section>
+
+            <section id="changePassword" class="section">
+                <h2 class="header-title">Security</h2>
+                <div class="simple-card">
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label>New Password</label>
+                        <input type="password" id="newPasswordInput" class="form-control" placeholder="Enter new password">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 24px;">
+                        <label>Confirm Password</label>
+                        <input type="password" id="confirmPasswordInput" class="form-control" placeholder="Re-enter new password">
+                    </div>
+                    <button class="btn-primary" style="width: 100%" onclick="changeFacultyPassword()">Update Credentials</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        let studentList = [];
+        let teacherBranch = '', teacherSem = '', teacherSec = '';
+        let currentTeacherId = null;
+
+        window.onload = async () => {
+            const { data: { user } } = await _supabase.auth.getUser();
+            if (!user) return location.href = 'index.html';
+            currentTeacherId = user.id;
+
+            const { data: profile } = await _supabase.from('profiles').select('*').eq('id', user.id).single();
+            document.getElementById('displayTeacherName').innerText = "Prof. " + (profile?.full_name || profile?.name || "User");
+            
+            teacherBranch = profile?.branch || 'CSE';
+            teacherSem = String(profile?.semester || '1');
+            teacherSec = profile?.section || 'A';
+
+            document.getElementById('teacherBranchSelect').value = teacherBranch;
+            document.getElementById('teacherSemSelect').value = teacherSem;
+            document.getElementById('teacherSecSelect').value = teacherSec;
+            document.getElementById('attDate').valueAsDate = new Date();
+
+            loadSubjects();
+            await loadStudents();
+        };
+
+        async function changeClass() {
+            teacherBranch = document.getElementById('teacherBranchSelect').value;
+            teacherSem = document.getElementById('teacherSemSelect').value;
+            teacherSec = document.getElementById('teacherSecSelect').value;
+            await _supabase.from('profiles').update({ branch: teacherBranch, semester: teacherSem, section: teacherSec }).eq('id', currentTeacherId);
+            loadSubjects();
+            await loadStudents();
+        }
+
+        function loadSubjects() {
+            // First year is generally common for all branches
+            const commonFirstYear = {
+                '1': ['Engineering Mathematics I', 'Engineering Physics', 'Basic Electrical Engineering', 'Engineering Graphics', 'C Programming'],
+                '2': ['Engineering Mathematics II', 'Engineering Chemistry', 'Basic Electronics', 'Engineering Mechanics', 'English & Communication']
+            };
+
+            const branchCurriculum = {
+                'CSE': { 
+                    ...commonFirstYear,
+                    '3': ['Engineering Mathematics III', 'Data Structures and Its Applications', 'Object Oriented Programming in Java', ' Logic Design And Computer Organization', 'Operating Systems','Software Engineering'], 
+                    '4': ['Biology For Engineers', 'Database Management Systems', 'Linear Algebra', ' Analysis & Design of Algorithms', 'Microcontroller','Introduction to AI'],
+                    '5': ['Computer Networks', 'Software Engineering', 'Theory of Computation', 'Database Administration'], 
+                    '6': ['Artificial Intelligence', 'Machine Learning', 'Web Technologies', 'Compiler Design'], 
+                    '7': ['Cloud Computing', 'Internet of Things (IoT)', 'Cryptography & Network Security', 'Elective I'], 
+                    '8': ['Big Data Analytics', 'Major Project', 'Internship'] 
+                },
+                'ISE': { 
+                    ...commonFirstYear,
+                    '3': ['Engineering Mathematics III', 'Data Structures', 'Object Oriented Programming', 'Digital Logic Design', 'Information Systems'], 
+                    '4': ['Engineering Mathematics IV', 'Database Management Systems', 'Operating Systems', 'Web Programming', 'Computer Networks'], 
+                    '5': ['Software Engineering', 'Information Security', 'Java Technologies', 'Human Computer Interaction'], 
+                    '6': ['Artificial Intelligence', 'Big Data', 'Cloud Computing', 'Mobile App Development'], 
+                    '7': ['Internet of Things (IoT)', 'Blockchain Technology', 'Cyber Security', 'Elective I'], 
+                    '8': ['Data Science', 'Major Project', 'Internship'] 
+                },
+                'ECE': { 
+                    ...commonFirstYear,
+                    '3': ['Engineering Mathematics III', 'Network Analysis', 'Electronic Devices', 'Digital System Design', 'Signals & Systems'], 
+                    '4': ['Engineering Mathematics IV', 'Analog Circuits', 'Microcontrollers', 'Control Systems', 'Electromagnetic Waves'], 
+                    '5': ['Digital Signal Processing', 'Communication Systems', 'VLSI Design', 'Power Electronics'], 
+                    '6': ['Antennas & Propagation', 'Embedded Systems', 'Microwave Engineering', 'Data Communication'], 
+                    '7': ['Optical Communication', 'Smart Sensors', 'Wireless Networks', 'Elective I'], 
+                    '8': ['Satellite Communication', 'Major Project', 'Internship'] 
+                },
+                'EE': { 
+                    ...commonFirstYear,
+                    '3': ['Engineering Mathematics III', 'Electric Circuit Analysis', 'Electrical Machines I', 'Electromagnetic Fields', 'Analog Electronics'], 
+                    '4': ['Engineering Mathematics IV', 'Electrical Machines II', 'Digital Electronics', 'Power Systems I', 'Control Systems'], 
+                    '5': ['Power Systems II', 'Power Electronics', 'Microprocessors', 'Signals & Systems'], 
+                    '6': ['Switchgear & Protection', 'Solid State Drives', 'Renewable Energy', 'Digital Signal Processing'], 
+                    '7': ['High Voltage Engineering', 'Smart Grid Technology', 'Electric Vehicles', 'Elective I'], 
+                    '8': ['Utilization of Electrical Energy', 'Major Project', 'Internship'] 
+                },
+                'ME': { 
+                    ...commonFirstYear,
+                    '3': ['Engineering Mathematics III', 'Thermodynamics', 'Mechanics of Materials', 'Material Science', 'Manufacturing Processes'], 
+                    '4': ['Engineering Mathematics IV', 'Applied Thermodynamics', 'Fluid Mechanics', 'Kinematics of Machines', 'Instrumentation & Control'], 
+                    '5': ['Dynamics of Machines', 'Heat Transfer', 'Machine Design I', 'CAD/CAM'], 
+                    '6': ['Machine Design II', 'IC Engines', 'Refrigeration & AC', 'Finite Element Analysis'], 
+                    '7': ['Operations Research', 'Mechatronics', 'Automobile Engineering', 'Elective I'], 
+                    '8': ['Power Plant Engineering', 'Major Project', 'Internship'] 
+                },
+                'CE': { 
+                    ...commonFirstYear,
+                    '3': ['Engineering Mathematics III', 'Solid Mechanics', 'Fluid Mechanics', 'Surveying', 'Building Materials'], 
+                    '4': ['Engineering Mathematics IV', 'Structural Analysis I', 'Advanced Fluid Mechanics', 'Advanced Surveying', 'Concrete Technology'], 
+                    '5': ['Structural Analysis II', 'Soil Mechanics', 'Environmental Engineering I', 'Transportation Engineering I'], 
+                    '6': ['Design of Steel Structures', 'Foundation Engineering', 'Environmental Engineering II', 'Transportation Engineering II'], 
+                    '7': ['Estimation & Costing', 'Irrigation Engineering', 'Construction Management', 'Elective I'], 
+                    '8': ['Town Planning', 'Major Project', 'Internship'] 
+                }
+            };
+            
+            const subjects = branchCurriculum[teacherBranch]?.[teacherSem] || ['General Studies'];
+            const opts = subjects.map(s => `<option value="${s}">${s}</option>`).join('');
+            document.getElementById('marksSubject').innerHTML = opts;
+            document.getElementById('attSubject').innerHTML = opts;
+        }
+
+        async function loadStudents() {
+            const { data } = await _supabase.from('profiles').select('*').eq('role', 'student').eq('branch', teacherBranch).eq('semester', teacherSem).eq('section', teacherSec);
+            studentList = data || [];
+            
+            // Sort student list alphabetically by name
+            studentList.sort((a, b) => {
+                const nameA = (a.full_name || a.name || '').toUpperCase();
+                const nameB = (b.full_name || b.name || '').toUpperCase();
+                return nameA.localeCompare(nameB);
+            });
+
+            renderMarksTable();
+            renderAttendanceTable();
+            fetchExistingMarks();
+            fetchExistingAttendance();
+            loadComplaints();
+        }
+
+        function renderMarksTable() {
+            let html = '<table class="student-table"><tr><th>Student</th><th>Score</th></tr>';
+            studentList.forEach(s => {
+                const displayName = s.full_name || s.name || 'Student';
+                const initial = displayName.charAt(0).toUpperCase();
+                
+                html += `<tr><td><div class="student-profile"><div class="avatar">${initial}</div><div>${displayName}</div></div></td>
+                <td><input type="number" class="mark-input bulk-input" id="mark-${s.id}" data-sid="${s.id}" placeholder="---"></td></tr>`;
+            });
+            document.getElementById('marksTableContainer').innerHTML = html + '</table>';
+        }
+
+        async function fetchExistingMarks() {
+            const sub = document.getElementById('marksSubject').value;
+            const type = document.getElementById('examType').value;
+            const { data } = await _supabase.from('marks').select('*').eq('subject', sub).eq('exam_type', type);
+            document.querySelectorAll('.mark-input').forEach(i => i.value = '');
+            data?.forEach(r => { if(document.getElementById(`mark-${r.student_id}`)) document.getElementById(`mark-${r.student_id}`).value = r.marks; });
+        }
+
+        async function saveAllMarks() {
+            const sub = document.getElementById('marksSubject').value;
+            const type = document.getElementById('examType').value;
+            const max = document.getElementById('marksMax').value;
+            const upserts = Array.from(document.querySelectorAll('.mark-input')).filter(i => i.value !== "").map(i => ({
+                student_id: i.dataset.sid, subject: sub, exam_type: type, marks: i.value, max_marks: max
+            }));
+            const { error } = await _supabase.from('marks').upsert(upserts, { onConflict: 'student_id,subject,exam_type' });
+            alert(error ? error.message : "Marks updated.");
+        }
+
+        function renderAttendanceTable() {
+            let html = '<table class="student-table"><tr><th>Student</th><th>Status</th></tr>';
+            studentList.forEach(s => {
+                const displayName = s.full_name || s.name || 'Student';
+                const initial = displayName.charAt(0).toUpperCase();
+                
+                html += `<tr><td><div class="student-profile"><div class="avatar">${initial}</div><div>${displayName}</div></div></td>
+                <td><select class="att-input bulk-input" id="att-${s.id}" data-sid="${s.id}"><option value="Present">Present</option><option value="Absent">Absent</option></select></td></tr>`;
+            });
+            document.getElementById('attTableContainer').innerHTML = html + '</table>';
+        }
+
+        async function fetchExistingAttendance() {
+            const sub = document.getElementById('attSubject').value;
+            const date = document.getElementById('attDate').value;
+            const { data } = await _supabase.from('attendance').select('*').eq('subject', sub).eq('date', date);
+            data?.forEach(r => { if(document.getElementById(`att-${r.student_id}`)) document.getElementById(`att-${r.student_id}`).value = r.status; });
+        }
+
+        async function saveAllAttendance() {
+            const sub = document.getElementById('attSubject').value;
+            const date = document.getElementById('attDate').value;
+            const upserts = Array.from(document.querySelectorAll('.att-input')).map(s => ({
+                student_id: s.dataset.sid, subject: sub, date: date, status: s.value
+            }));
+            const { error } = await _supabase.from('attendance').upsert(upserts, { onConflict: 'student_id,subject,date' });
+            alert(error ? error.message : "Attendance synced.");
+        }
+
+        async function loadComplaints() {
+            const sids = studentList.map(s => s.id);
+            const { data } = await _supabase.from('complaints').select('*').in('student_id', sids).order('created_at', { ascending: false });
+            const container = document.getElementById('complaintsContainer');
+            
+            if(!data || data.length === 0) return container.innerHTML = "<p style='color: var(--text-muted);'>No feedback found.</p>";
+            
+            container.innerHTML = data.map(c => {
+                const s = studentList.find(st => st.id === c.student_id);
+                const status = c.status || 'Pending'; // Default to Pending if null
+                const statusClass = `status-${status.toLowerCase()}`;
+                
+                return `
+                <div style="padding: 20px; border-bottom: 1px solid var(--glass-border); background: rgba(255,255,255,0.02); border-radius: 8px; margin-bottom: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <strong style="color: white; font-size: 1.1rem;">${s?.full_name || 'Student'}</strong>
+                        <span class="status-badge ${statusClass}">${status}</span>
+                    </div>
+                    <div style="color: var(--secondary); font-weight: 600; margin-bottom: 6px;">${c.subject}</div>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 16px; line-height: 1.5;">${c.description}</p>
+                    
+                    <div class="action-buttons">
+                        <button class="action-btn btn-resolve" onclick="updateComplaintStatus('${c.id}', 'Resolved')">Resolve</button>
+                        <button class="action-btn btn-pending" onclick="updateComplaintStatus('${c.id}', 'Pending')">Mark Pending</button>
+                        <button class="action-btn btn-reject" onclick="updateComplaintStatus('${c.id}', 'Rejected')">Reject</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        async function updateComplaintStatus(complaintId, newStatus) {
+            const { error } = await _supabase.from('complaints').update({ status: newStatus }).eq('id', complaintId);
+            
+            if (error) {
+                alert("Failed to update status: " + error.message);
+            } else {
+                await loadComplaints(); 
+            }
+        }
+
+        function showSection(id) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.querySelectorAll('.sidebar a').forEach(l => l.classList.remove('active-link'));
+            document.getElementById('nav-' + id)?.classList.add('active-link');
+        }
+
+        async function changeFacultyPassword() {
+            const pass = document.getElementById('newPasswordInput').value;
+            const confirmPass = document.getElementById('confirmPasswordInput').value;
+
+            if (!pass || !confirmPass) {
+                return alert("Please fill in both password fields.");
+            }
+            if (pass !== confirmPass) {
+                return alert("Passwords do not match. Please try again.");
+            }
+
+            const { error } = await _supabase.auth.updateUser({ password: pass });
+            if (error) {
+                alert(error.message);
+            } else {
+                alert("Password successfully updated.");
+                document.getElementById('newPasswordInput').value = '';
+                document.getElementById('confirmPasswordInput').value = '';
+            }
+        }
+    </script>
+</body>
+</html>

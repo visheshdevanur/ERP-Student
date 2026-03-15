@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ERP</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth.js"></script>
+    
+    <style>
+        /* --- ULTRA PREMIUM DESIGN SYSTEM --- */
+        :root {
+            --primary: #6366f1; --secondary: #06b6d4; --tertiary: #d946ef;
+            --success: #10b981; --warning: #f59e0b; --danger: #ef4444; 
+            --bg-base: #020617; --glass-bg: rgba(15, 23, 42, 0.6);
+            --glass-panel: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-highlight: rgba(255, 255, 255, 0.15);
+            --text-main: #f8fafc; --text-muted: #94a3b8;
+            --radius-xl: 24px; --radius-lg: 16px; --radius-md: 12px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: var(--bg-base); color: var(--text-main); height: 100vh; overflow: hidden; -webkit-font-smoothing: antialiased; }
+
+        .ambient-bg { position: fixed; inset: 0; z-index: -1; background: var(--bg-base); overflow: hidden; }
+        .orb { position: absolute; border-radius: 50%; filter: blur(100px); opacity: 0.35; animation: floatOrb 25s infinite alternate ease-in-out; }
+        .orb-1 { width: 700px; height: 700px; background: var(--primary); top: -20%; left: -10%; }
+        .orb-2 { width: 500px; height: 500px; background: var(--secondary); bottom: -10%; right: -10%; }
+        .ambient-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px); background-size: 50px 50px; mask-image: radial-gradient(circle at center, black 40%, transparent 100%); }
+        @keyframes floatOrb { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(50px, 50px) scale(1.1); } }
+
+        .wrapper { display: flex; height: 100vh; width: 100%; position: relative; z-index: 10; }
+        .sidebar { width: 280px; flex-shrink: 0; background: var(--glass-bg); backdrop-filter: blur(40px); border-right: 1px solid var(--glass-border); padding: 32px 24px; display: flex; flex-direction: column; gap: 8px; }
+        .brand { font-family: 'Space Grotesk', sans-serif; font-size: 2.2rem; font-weight: 700; letter-spacing: 1px; margin-bottom: 30px; color: #ffffff; white-space: nowrap; display: block; }
+        
+        .student-info { padding: 16px; margin-bottom: 24px; background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border); border-radius: var(--radius-md); }
+        .student-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; }
+        .student-name { font-size: 1rem; font-weight: 600; color: var(--secondary); text-transform: capitalize; display: block; }
+        .student-meta { margin-top: 6px; font-size: 0.8rem; color: var(--text-muted); font-weight: 500; letter-spacing: 0.5px; }
+
+        .sidebar a { padding: 14px 16px; border-radius: var(--radius-md); cursor: pointer; color: var(--text-muted); text-decoration: none; font-size: 0.95rem; display: flex; align-items: center; gap: 14px; transition: 0.3s; border: 1px solid transparent; }
+        .sidebar a svg { width: 20px; height: 20px; min-width: 20px; flex-shrink: 0; stroke: currentColor; opacity: 0.7; transition: all 0.3s; }
+        .sidebar a:hover { background: rgba(255,255,255,0.05); color: var(--text-main); }
+        .sidebar a.active-link { background: linear-gradient(90deg, rgba(99,102,241,0.15), transparent); border-left: 3px solid var(--primary); color: var(--text-main); font-weight: 600; }
+        .sidebar a.active-link svg { opacity: 1; stroke: var(--primary); filter: drop-shadow(0 0 5px var(--primary)); }
+
+        .main-content { flex: 1; padding: 40px 48px; overflow-y: auto; position: relative; }
+        .section { display: none; opacity: 0; animation: fadeUp 0.5s ease forwards; }
+        .section.active { display: block; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .widget-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px; margin-bottom: 32px; }
+        .widget-card { background: var(--glass-bg); backdrop-filter: blur(30px); padding: 30px; border-radius: var(--radius-xl); border: 1px solid var(--glass-border); }
+        .widget-value { font-family: 'Space Grotesk', sans-serif; font-size: 3rem; font-weight: 700; }
+
+        .accordion-container { display: flex; flex-direction: column; gap: 16px; }
+        .accordion-item { background: var(--glass-panel); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); overflow: hidden; transition: 0.3s; backdrop-filter: blur(20px); }
+        .accordion-header { padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+        .accordion-title { font-weight: 600; font-size: 1.1rem; }
+        .accordion-stats { display: flex; align-items: center; gap: 24px; }
+        .stat-percentage { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.2rem; }
+        .chevron { transition: transform 0.3s ease; stroke: var(--text-muted); }
+        .accordion-item.active .chevron { transform: rotate(180deg); stroke: var(--primary); }
+        .accordion-body { max-height: 0; overflow: hidden; transition: max-height 0.4s ease-out; background: rgba(0,0,0,0.2); }
+        .accordion-item.active .accordion-body { max-height: 600px; border-top: 1px solid var(--glass-border); overflow-y: auto; }
+
+        .list-item { padding: 16px 24px; border-bottom: 1px solid rgba(255,255,255,0.03); display: flex; justify-content: space-between; align-items: center; font-size: 0.95rem; }
+        .badge { padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+        
+        .form-control { width: 100%; padding: 16px; background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border); border-radius: var(--radius-md); color: white; margin-bottom: 20px; outline: none; }
+        .btn-primary { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; border: none; padding: 16px 24px; border-radius: var(--radius-md); cursor: pointer; font-weight: 700; width: 100%; transition: 0.3s; }
+        .btn-primary:hover { box-shadow: 0 10px 20px -5px rgba(6, 182, 212, 0.5); transform: translateY(-2px); }
+
+        /* Feedback Layout Grid */
+        .feedback-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        
+        /* --- RESPONSIVE DESIGN FOR DASHBOARD --- */
+        @media (max-width: 900px) { 
+            .feedback-grid { grid-template-columns: 1fr; } 
+        }
+        
+        @media (max-width: 768px) {
+            body { overflow: auto; height: auto; min-height: 100vh; }
+            .wrapper { flex-direction: column; height: auto; min-height: 100vh; }
+            .sidebar { 
+                width: 100%; height: auto; padding: 20px 15px; 
+                display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+                border-right: none; border-bottom: 1px solid var(--glass-border);
+            }
+            .sidebar .brand { grid-column: 1 / -1; text-align: center; justify-content: center; margin-bottom: 15px; }
+            .student-info { grid-column: 1 / -1; }
+            .sidebar a:last-child { grid-column: 1 / -1; margin-top: 10px !important; }
+            
+            .main-content { padding: 20px; height: auto; overflow: visible; }
+            
+            .accordion-header { flex-direction: column; align-items: flex-start; gap: 10px; }
+            .accordion-stats { justify-content: space-between; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="ambient-bg"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="ambient-grid"></div></div>
+    <div class="wrapper">
+        <nav class="sidebar">
+            <div class="brand">ERP</div>
+            
+            <div class="student-info">
+                <span class="student-label">Logged In As</span>
+                <span id="displayStudentName" class="student-name">Loading...</span>
+                <div id="displayStudentMeta" class="student-meta"></div>
+            </div>
+            
+            <a onclick="showSection('dashboard')" class="active-link" id="nav-dashboard">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>
+                Overview
+            </a>
+            <a onclick="showSection('myMarks')" id="nav-myMarks">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                Academic Marks
+            </a>
+            <a onclick="showSection('myAttendance')" id="nav-myAttendance">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                Attendance Record
+            </a>
+            <a onclick="showSection('feedback')" id="nav-feedback">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                Feedback
+            </a>
+            <a onclick="showSection('changePassword')" id="nav-changePassword">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                Security Center
+            </a>
+            
+            <a onclick="_supabase.auth.signOut().then(()=>location.href='index.html')" style="margin-top:auto; color: var(--danger);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                Logout
+            </a>
+        </nav>
+
+        <main class="main-content">
+            <section id="dashboard" class="section active">
+                <h3 style="margin-bottom:20px">Dashboard</h3>
+                <div class="widget-grid">
+                    <div class="widget-card"><span class="student-label">Attendance</span><div class="widget-value" id="dashAttendance">--%</div></div>
+                    <div class="widget-card"><span class="student-label">Exams</span><div class="widget-value" id="dashExams">0</div></div>
+                </div>
+            </section>
+
+            <section id="myMarks" class="section">
+                <h3 style="margin-bottom:20px">Academic Performance</h3>
+                <div class="accordion-container" id="marksAccordionContainer"></div>
+            </section>
+
+            <section id="myAttendance" class="section">
+                <h3 style="margin-bottom:20px">Attendance Record</h3>
+                <div class="accordion-container" id="attendanceAccordionContainer"></div>
+            </section>
+
+            <section id="feedback" class="section">
+                <h3 style="margin-bottom:20px">Feedback & Inquiries</h3>
+                
+                <div class="feedback-grid">
+                    <div style="background: var(--glass-bg); padding: 40px; border-radius: var(--radius-xl); border: 1px solid var(--glass-border);">
+                        <h4 style="margin-bottom: 20px; color: var(--secondary);">Submit New Feedback</h4>
+                        <input type="text" id="compSubject" class="form-control" placeholder="Subject (e.g., Missing Attendance)">
+                        <textarea id="compDesc" class="form-control" style="height:150px" placeholder="Describe your issue or feedback in detail..."></textarea>
+                        <button class="btn-primary" onclick="submitFeedback()">Submit to Faculty</button>
+                    </div>
+                    
+                    <div style="background: var(--glass-bg); padding: 40px; border-radius: var(--radius-xl); border: 1px solid var(--glass-border); max-height: 500px; overflow-y: auto;">
+                        <h4 style="margin-bottom: 20px; color: var(--secondary);">My Feedback History</h4>
+                        <div id="feedbackHistoryContainer">
+                            <div style="color: var(--text-muted);">Fetching records...</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="changePassword" class="section">
+                <div style="max-width: 500px; background: var(--glass-bg); padding: 40px; border-radius: var(--radius-xl); border: 1px solid var(--glass-border);">
+                    <input type="password" id="newPasswordInput" class="form-control" placeholder="New Password">
+                    <input type="password" id="confirmPasswordInput" class="form-control" placeholder="Confirm Password">
+                    <button class="btn-primary" onclick="changeStudentPassword()">Update Password</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        let currentStudentId = null;
+        let studentBranch = '';
+        let studentSem = '';
+        let dynamicSubjects = [];
+
+        window.onload = async () => {
+            const { data: { user } } = await _supabase.auth.getUser();
+            if (!user) return location.href = 'index.html';
+            currentStudentId = user.id;
+
+            // 1. Fetch Profile Data with Role
+            const { data: profile } = await _supabase
+                .from('profiles')
+                .select('full_name, role, branch, semester')
+                .eq('id', currentStudentId)
+                .single();
+
+            // 2. Display actual name
+            let rawDisplayName = profile?.full_name || user.email.split('@')[0];
+            const capitalizedName = rawDisplayName.charAt(0).toUpperCase() + rawDisplayName.slice(1);
+            document.getElementById('displayStudentName').innerText = capitalizedName;
+
+            // 3. Role-Based Display
+            const userRole = profile?.role || 'student';
+            
+            if (userRole === 'teacher') {
+                // Teachers don't have branch/sem values in the table
+                document.getElementById('displayStudentMeta').innerText = "Faculty | MIT Mysore";
+                document.getElementById('dashAttendance').innerText = "N/A";
+            } else {
+                // Students use real data or fallbacks
+                studentBranch = (profile?.branch && profile.branch !== 'EMPTY') ? profile.branch : 'General';
+                studentSem = (profile?.semester && profile.semester !== 'NULL') ? profile.semester : '1'; 
+                document.getElementById('displayStudentMeta').innerText = `${studentBranch} | Sem ${studentSem}`;
+                loadData(); // Only students load marks/attendance
+            }
+        };
+
+        function showSection(id) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.querySelectorAll('.sidebar a').forEach(l => l.classList.remove('active-link'));
+            document.getElementById('nav-' + id).classList.add('active-link');
+        }
+
+        async function loadData() {
+            const { data: marks } = await _supabase.from('marks').select('*').eq('student_id', currentStudentId);
+            const { data: attendance } = await _supabase.from('attendance').select('*').eq('student_id', currentStudentId);
+            
+            const marksData = marks || [];
+            const attendanceData = attendance || [];
+
+            const commonFirstYear = {
+                '1': ['Engineering Mathematics I', 'Engineering Physics', 'Basic Electrical Engineering', 'Engineering Graphics', 'C Programming'],
+                '2': ['Engineering Mathematics II', 'Engineering Chemistry', 'Basic Electronics', 'Engineering Mechanics', 'English & Communication']
+            };
+
+            const branchCurriculum = {
+                'CSE': { 
+                    ...commonFirstYear,
+                    '3': ['Engineering Mathematics III', 'Data Structures and Its Applications', 'Object Oriented Programming in Java', ' Logic Design And Computer Organization', 'Operating Systems','Software Engineering'], 
+                    '4': ['Biology For Engineers', 'Database Management Systems', 'Linear Algebra', ' Analysis & Design of Algorithms', 'Microcontroller','Introduction to AI'], 
+                    '5': ['Computer Networks', 'Software Engineering', 'Theory of Computation', 'Database Administration'], 
+                    '6': ['Artificial Intelligence', 'Machine Learning', 'Web Technologies', 'Compiler Design'], 
+                    '7': ['Cloud Computing', 'Internet of Things (IoT)', 'Cryptography & Network Security', 'Elective I'], 
+                    '8': ['Big Data Analytics', 'Major Project', 'Internship'] 
+                },
+                'ISE': { 
+                    ...commonFirstYear,
+                    '3': ['Engineering Mathematics III', 'Data Structures and Its Applications', 'Object Oriented Programming in Java', 'Digital Logic Design', 'Information Systems'], 
+                    '4': ['Engineering Mathematics IV', 'Database Management Systems', 'Operating Systems', 'Web Programming', 'Computer Networks'], 
+                    '5': ['Software Engineering', 'Information Security', 'Java Technologies', 'Human Computer Interaction'], 
+                    '6': ['Artificial Intelligence', 'Big Data', 'Cloud Computing', 'Mobile App Development'], 
+                    '7': ['Internet of Things (IoT)', 'Blockchain Technology', 'Cyber Security', 'Elective I'], 
+                    '8': ['Data Science', 'Major Project', 'Internship'] 
+                },
+                'ECE': { 
+                    ...commonFirstYear,
+                    '3': ['Engineering Mathematics III', 'Network Analysis', 'Electronic Devices', 'Digital System Design', 'Signals & Systems'], 
+                    '4': ['Engineering Mathematics IV', 'Analog Circuits', 'Microcontrollers', 'Control Systems', 'Electromagnetic Waves'], 
+                    '5': ['Digital Signal Processing', 'Communication Systems', 'VLSI Design', 'Power Electronics'], 
+                    '6': ['Antennas & Propagation', 'Embedded Systems', 'Microwave Engineering', 'Data Communication'], 
+                    '7': ['Optical Communication', 'Smart Sensors', 'Wireless Networks', 'Elective I'], 
+                    '8': ['Satellite Communication', 'Major Project', 'Internship'] 
+                },
+                'EE': { 
+                    ...commonFirstYear,
+                    '3': ['Engineering Mathematics III', 'Electric Circuit Analysis', 'Electrical Machines I', 'Electromagnetic Fields', 'Analog Electronics'], 
+                    '4': ['Engineering Mathematics IV', 'Electrical Machines II', 'Digital Electronics', 'Power Systems I', 'Control Systems'], 
+                    '5': ['Power Systems II', 'Power Electronics', 'Microprocessors', 'Signals & Systems'], 
+                    '6': ['Switchgear & Protection', 'Solid State Drives', 'Renewable Energy', 'Digital Signal Processing'], 
+                    '7': ['High Voltage Engineering', 'Smart Grid Technology', 'Electric Vehicles', 'Elective I'], 
+                    '8': ['Utilization of Electrical Energy', 'Major Project', 'Internship'] 
+                },
+                'ME': { 
+                    ...commonFirstYear,
+                    '3': ['Engineering Mathematics III', 'Thermodynamics', 'Mechanics of Materials', 'Material Science', 'Manufacturing Processes'], 
+                    '4': ['Engineering Mathematics IV', 'Applied Thermodynamics', 'Fluid Mechanics', 'Kinematics of Machines', 'Instrumentation & Control'], 
+                    '5': ['Dynamics of Machines', 'Heat Transfer', 'Machine Design I', 'CAD/CAM'], 
+                    '6': ['Machine Design II', 'IC Engines', 'Refrigeration & AC', 'Finite Element Analysis'], 
+                    '7': ['Operations Research', 'Mechatronics', 'Automobile Engineering', 'Elective I'], 
+                    '8': ['Power Plant Engineering', 'Major Project', 'Internship'] 
+                },
+                'CE': { 
+                    ...commonFirstYear,
+                    '3': ['Engineering Mathematics III', 'Solid Mechanics', 'Fluid Mechanics', 'Surveying', 'Building Materials'], 
+                    '4': ['Engineering Mathematics IV', 'Structural Analysis I', 'Advanced Fluid Mechanics', 'Advanced Surveying', 'Concrete Technology'], 
+                    '5': ['Structural Analysis II', 'Soil Mechanics', 'Environmental Engineering I', 'Transportation Engineering I'], 
+                    '6': ['Design of Steel Structures', 'Foundation Engineering', 'Environmental Engineering II', 'Transportation Engineering II'], 
+                    '7': ['Estimation & Costing', 'Irrigation Engineering', 'Construction Management', 'Elective I'], 
+                    '8': ['Town Planning', 'Major Project', 'Internship'] 
+                }
+            };
+
+            const branchData = branchCurriculum[studentBranch] || {};
+            const baseSubjects = branchData[studentSem] || []; 
+            
+            const allSubjects = new Set(baseSubjects);
+            marksData.forEach(m => allSubjects.add(m.subject));
+            attendanceData.forEach(a => allSubjects.add(a.subject));
+            dynamicSubjects = Array.from(allSubjects);
+
+            renderMarks(marksData);
+            renderAttendance(attendanceData);
+            updateDash(marksData, attendanceData);
+            await fetchAndRenderComplaints();
+        }
+
+        async function fetchAndRenderComplaints() {
+            const { data: complaints } = await _supabase
+                .from('complaints')
+                .select('*')
+                .eq('student_id', currentStudentId)
+                .order('created_at', { ascending: false });
+            renderFeedbackHistory(complaints || []);
+        }
+
+        function renderMarks(data) {
+            const container = document.getElementById('marksAccordionContainer');
+            container.innerHTML = dynamicSubjects.map(s => {
+                const subMarks = data.filter(m => m.subject === s);
+                let totalObtained = 0, totalMax = 0;
+                subMarks.forEach(m => { totalObtained += Number(m.marks); totalMax += Number(m.max_marks); });
+                const avg = totalMax > 0 ? Math.round((totalObtained / totalMax) * 100) : 0;
+                
+                const list = subMarks.map(m => `
+                    <div class="list-item"><span>${m.exam_type}</span><strong>${m.marks}/${m.max_marks}</strong></div>
+                `).join('');
+
+                return `<div class="accordion-item" onclick="this.classList.toggle('active')"><div class="accordion-header"><span>${s}</span><span style="color:var(--secondary)">${totalMax > 0 ? avg + '%' : '--'}</span></div><div class="accordion-body">${list || '<p style="padding:15px">No marks.</p>'}</div></div>`;
+            }).join('');
+        }
+
+        function renderAttendance(data) {
+            const container = document.getElementById('attendanceAccordionContainer');
+            container.innerHTML = dynamicSubjects.map(s => {
+                const logs = data.filter(r => r.subject === s);
+                const present = logs.filter(r => r.status.toLowerCase() === 'present').length;
+                const pct = logs.length > 0 ? Math.round((present / logs.length) * 100) : 0;
+                const absents = logs.filter(r => r.status.toLowerCase() === 'absent');
+
+                const list = absents.map(a => `<div class="list-item"><span>${a.date}</span><span class="badge" style="color:var(--danger)">Absent</span></div>`).join('');
+
+                return `<div class="accordion-item" onclick="this.classList.toggle('active')"><div class="accordion-header"><span>${s}</span><span style="color:var(--success)">${logs.length > 0 ? pct + '%' : '--'}</span></div><div class="accordion-body">${list || '<p style="padding:15px; color:var(--success)">Perfect attendance!</p>'}</div></div>`;
+            }).join('');
+        }
+
+        function renderFeedbackHistory(data) {
+            const container = document.getElementById('feedbackHistoryContainer');
+            container.innerHTML = data.map(c => `
+                <div style="background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border); padding: 18px; border-radius: var(--radius-md); margin-bottom: 16px;">
+                    <div style="display: flex; justify-content: space-between;"><strong>${c.subject}</strong><span class="badge">${c.status}</span></div>
+                    <div style="color: var(--text-muted); margin-top:10px">${c.description}</div>
+                </div>`).join('');
+        }
+
+        function updateDash(m, a) {
+            document.getElementById('dashExams').innerText = m.length;
+            if(a.length > 0) {
+                const p = Math.round((a.filter(r => r.status.toLowerCase() === 'present').length / a.length) * 100);
+                document.getElementById('dashAttendance').innerText = p + '%';
+            }
+        }
+
+        async function submitFeedback() {
+            const subject = document.getElementById('compSubject').value;
+            const desc = document.getElementById('compDesc').value;
+            if (!subject || !desc) return alert("Fill all fields.");
+            await _supabase.from('complaints').insert([{ student_id: currentStudentId, subject, description: desc, status: 'Pending' }]);
+            alert("Sent!");
+            fetchAndRenderComplaints();
+        }
+
+        async function changeStudentPassword() {
+            const p1 = document.getElementById('newPasswordInput').value;
+            const p2 = document.getElementById('confirmPasswordInput').value;
+            if(p1 === p2 && p1.length >= 6) {
+                await _supabase.auth.updateUser({ password: p1 });
+                alert("Updated!");
+            } else {
+                alert("Passwords do not match or too short.");
+            }
+        }
+    </script>
+</body>
+</html>
